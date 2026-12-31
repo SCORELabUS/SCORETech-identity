@@ -54,6 +54,21 @@ final class AuthenticationPolicyMapperTest {
   }
 
   @Test
+  void onlyExplicitPhotoSharingEnablesThePrivateEndpoint() {
+    var f = new Fixture();
+    when(f.client.getAttribute(ApplicationUserClaims.ATTRIBUTE)).thenReturn("[\"avatar\"]");
+    assertNull(f.accessToken(new AccessToken()).getOtherClaims().get("scoretech_avatar_read"));
+    when(f.client.getAttribute(ApplicationUserClaims.ATTRIBUTE)).thenReturn("[\"avatar_photo\"]");
+    assertEquals(Map.of("kind", "photo"), f.idToken(new IDToken()).getOtherClaims().get("scoretech_avatar"));
+    var access = f.accessToken(new AccessToken());
+    assertTrue(java.util.Arrays.asList(access.getAudience()).contains("identity-avatar-api"));
+    assertEquals(true, access.getOtherClaims().get("scoretech_avatar_read"));
+    assertFalse(access.getOtherClaims().containsKey("scoretech_avatar"));
+    when(f.context.getClientScopesStream()).thenAnswer(call -> Stream.empty());
+    assertNull(f.accessToken(new AccessToken()).getOtherClaims().get("scoretech_avatar_read"));
+  }
+
+  @Test
   void keepsLegacyClientsCompatibleWithoutAnExplicitPolicy() {
     var f = new Fixture();
     var original = new IDToken();

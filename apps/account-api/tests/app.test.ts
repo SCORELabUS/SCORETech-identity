@@ -92,9 +92,11 @@ async function token(
     session?: boolean;
     forged?: boolean;
     passkey?: boolean;
+    photo?: boolean;
   } = {},
 ) {
   let jwt = new SignJWT({
+    ...(options.photo ? { azp: 'space', scoretech_avatar_read: true } : {}),
     realm_access: { roles: ['alumno'] },
     ...(options.passkey
       ? { tentu_auth_method: 'webauthn-passwordless', tentu_admin_verified: true }
@@ -118,6 +120,17 @@ const request = (path: string, value?: string, method = 'GET', body?: unknown) =
     body: body === undefined ? undefined : JSON.stringify(body),
   });
 describe('account API authorization boundary', () => {
+  it('separates the avatar grant from full account access', async () => {
+    const aud = 'identity-avatar-api';
+    const value = await token({ aud, photo: true });
+    expect((await request('/v1/avatar', await token())).status).toBe(401);
+    expect((await request('/v1/avatar', await token({ aud }))).status).toBe(403);
+    expect((await request('/v1/avatar', await token({ aud, photo: true, session: false }))).status).toBe(401);
+    expect((await request('/v1/account/me', value)).status).toBe(401);
+    const response = await request('/v1/avatar', value);
+    expect(response.status).toBe(204);
+    expect(response.headers.get('cache-control')).toBe('no-store');
+  });
   it('reuses live roles within /me while checking role changes on every request', async () => {
     client.getUserRealmEffectiveRoles.mockClear();
     client.getUserRealmEffectiveRoles.mockResolvedValueOnce([{ id: 'student', name: 'alumno' }]);

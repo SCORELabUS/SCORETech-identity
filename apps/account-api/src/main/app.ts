@@ -1,5 +1,6 @@
 import cors from 'cors';
-import { createAccountRouter } from './modules/account/account.routes.js';
+import { createAccountRateLimit } from './modules/account/rate-limit.js';
+import { createAccountRouter, sharedPhoto } from './modules/account/account.routes.js';
 import express from 'express';
 import { randomUUID } from 'node:crypto';
 import type { AppConfig } from './config/app-config.js';
@@ -83,12 +84,12 @@ export const createApp = (config: AppConfig, dependencies: AppDependencies = {})
     response.setHeader('Cache-Control', 'no-store');
     next();
   });
-  app.use(
-    '/v1/account',
+  const authenticate = (audience: string, requireAvatarRead = false) =>
     createAdminAuthenticator({
       issuer: config.APP_KEYCLOAK_ISSUER,
       transportUrl: config.APP_KEYCLOAK_TRANSPORT_URL,
-      audience: config.APP_ACCOUNT_AUDIENCE,
+      audience,
+      requireAvatarRead,
       requireAdministrativePasskey: config.APP_REQUIRE_ADMIN_PASSKEY,
       effectiveRoles: async (subject) =>
         (
@@ -97,7 +98,16 @@ export const createApp = (config: AppConfig, dependencies: AppDependencies = {})
         ).map((role) => role.name),
       requireAdmin: false,
       requireSession: true,
-    }),
+    });
+  app.get(
+    '/v1/avatar',
+    authenticate('identity-avatar-api', true),
+    createAccountRateLimit(60, 60000),
+    sharedPhoto(identityClient, config),
+  );
+  app.use(
+    '/v1/account',
+    authenticate(config.APP_ACCOUNT_AUDIENCE),
     createAccountRouter(identityClient, config, logger, catalogue),
   );
   app.use((_request, response) =>

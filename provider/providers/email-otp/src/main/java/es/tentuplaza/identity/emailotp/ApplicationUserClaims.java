@@ -17,7 +17,7 @@ final class ApplicationUserClaims {
   static final String ATTRIBUTE = "scoretech.shared-user-fields";
   static final String LEGACY_DISPLAY_NAME = "scoretech.shared-display-name";
   static final Set<String> FIELDS = Set.of("email", "preferred_username", "name", "given_name", "family_name",
-      "display_name", "phone_number", "birthdate", "bio", "city", "country", "avatar", "linkedin", "instagram", "facebook", "x");
+      "display_name", "phone_number", "birthdate", "bio", "city", "country", "avatar", "avatar_photo", "linkedin", "instagram", "facebook", "x");
 
   private static final Set<String> PROTOCOL_CLAIMS = Set.of("scope", "realm_access", "resource_access", "authorization",
       "tentu_auth_method", "tentu_admin_verified", "tentu_step_up");
@@ -52,6 +52,13 @@ final class ApplicationUserClaims {
     } catch (IOException | BadRequestException error) {
       return List.of();
     }
+  }
+
+  static boolean permitsPhoto(UserModel user, ClientSessionContext context) {
+    var session = context == null ? null : context.getClientSession();
+    if (session == null || session.getClient() == null || user.getServiceAccountClientLink() != null) return false;
+    var selected = configured(session.getClient());
+    return selected != null && selected.contains("avatar_photo") && scope(context, "profile");
   }
 
   static void apply(IDToken token, UserModel user, ClientSessionContext context, boolean shareProfile, boolean idToken) {
@@ -103,7 +110,12 @@ final class ApplicationUserClaims {
     if (selected.contains("bio")) claim(token, "scoretech_bio", text(profile.get("bio"), 200));
     if (selected.contains("city")) claim(token, "scoretech_city", text(profile.get("city"), 100));
     if (selected.contains("country")) claim(token, "scoretech_country", text(profile.get("country"), 100));
-    if (selected.contains("avatar")) claim(token, "scoretech_avatar", avatar(attributes(user, "tentuAvatar")));
+    var design = attributes(user, "tentuAvatar");
+    if ("photo".equals(design.get("kind")) && selected.contains("avatar_photo")) {
+      claim(token, "scoretech_avatar", Map.of("kind", "photo"));
+    } else if (selected.contains("avatar")) {
+      claim(token, "scoretech_avatar", avatar(design));
+    }
 
     var links = new LinkedHashMap<String, String>();
     if (selected.stream().anyMatch(SOCIAL_HOSTS::containsKey)) {

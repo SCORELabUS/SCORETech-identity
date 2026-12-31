@@ -31,6 +31,11 @@ export class LocalAvatarStorage {
       throw new HttpError(400, 'invalid_avatar_image', 'The uploaded image was not found.');
     }
   }
+  async readPhoto(subject: string, key: string): Promise<Buffer> {
+    if (!key.startsWith(`avatars/${subject}/`))
+      throw new HttpError(400, 'invalid_avatar_image', 'Invalid avatar image.');
+    return readFile(this.path(key));
+  }
   async signedReadUrl(key: string): Promise<string> {
     // Returned only in the authenticated owner's no-store profile response.
     return 'data:image/webp;base64,' + (await readFile(this.path(key))).toString('base64');

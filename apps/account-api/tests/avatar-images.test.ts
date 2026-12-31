@@ -7,7 +7,7 @@ import type { Server } from 'node:http';
 import express from 'express';
 import sharp from 'sharp';
 import { errorHandler } from '@scoretech/identity-internal';
-import { createAccountRouter } from '../src/main/modules/account/account.routes.js';
+import { createAccountRouter, sharedPhoto } from '../src/main/modules/account/account.routes.js';
 import { LocalAvatarStorage } from '../src/main/modules/account/local-avatar-storage.js';
 import { loadConfig } from '../src/main/config/app-config.js';
 const config = loadConfig({
@@ -50,9 +50,11 @@ async function setup() {
   const app = express();
   app.use(express.json());
   app.use((_req, res, next) => {
+    res.locals.avatarClient = 'sphere';
     res.locals.principal = { subject: actor };
     next();
   });
+  app.get('/shared', sharedPhoto(client as never, { ...config, APP_AVATAR_DIRECTORY: directory }));
   app.use(
     createAccountRouter(client as never, { ...config, APP_AVATAR_DIRECTORY: directory }, {
       info: vi.fn(),
@@ -92,6 +94,14 @@ describe('private avatar photos', () => {
     expect(client.updateUser).toHaveBeenCalledWith(actor, {
       attributes: { tentuAvatar: [JSON.stringify({ kind: 'photo', imageKey: avatar.imageKey })] },
     });
+    const shared = await (await fetch(url + '/shared')).json();
+    expect(Object.keys(shared).sort()).toEqual(['clientId', 'photo', 'subject']);
+    expect(shared).toMatchObject({ subject: actor, clientId: 'sphere' });
+    expect(await sharp(Buffer.from(shared.photo, 'base64')).metadata()).toMatchObject({ width: 256, height: 256, format: 'webp' });
+    const savedAttribute = user.attributes.tentuAvatar;
+    user.attributes.tentuAvatar = [JSON.stringify({ kind: 'photo', imageKey: 'avatars/someone-else/test.webp' })];
+    expect((await fetch(url + '/shared')).status).toBe(204);
+    user.attributes.tentuAvatar = savedAttribute;
     const reopened = new LocalAvatarStorage(directory);
     expect(await reopened.signedReadUrl(avatar.imageKey)).toBe(avatar.imageUrl);
     await expect(reopened.assertOwnedImage('another-user', avatar.imageKey)).rejects.toThrow(

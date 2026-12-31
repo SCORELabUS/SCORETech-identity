@@ -82,6 +82,14 @@ export class AvatarStorage {
     }
   }
 
+  async readPhoto(subject: string, key: string): Promise<Buffer> {
+    await this.assertOwnedImage(subject, key);
+    const object = await this.client.send(new GetObjectCommand({ Bucket: this.bucket, Key: key }));
+    if (!object.Body || !object.ContentLength || object.ContentLength > maxBytes)
+      throw new HttpError(400, 'invalid_avatar_image', 'Invalid photo.');
+    return Buffer.from(await object.Body.transformToByteArray());
+  }
+
   public signedReadUrl(key: string): Promise<string> {
     return getSignedUrl(this.client, new GetObjectCommand({ Bucket: this.bucket, Key: key }), {
       expiresIn: 300,

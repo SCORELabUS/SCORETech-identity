@@ -87,6 +87,27 @@ const ProfileSchema = z
     socialLinks: SocialLinksSchema.optional(),
   })
   .strict();
+// This handler has its own audience. It never grants access to the Account API.
+export function sharedPhoto(client: IdentityAccountClient, config: AppConfig) {
+  const storage = avatarStorage(config);
+  return asyncHandler(async (_request, response) => {
+    const { subject } = response.locals.principal as Principal;
+    const user = await client.getUser(subject);
+    let avatar: Avatar | undefined;
+    try {
+      avatar = AvatarSchema.parse(JSON.parse(user.attributes?.tentuAvatar?.[0] || 'null'));
+    } catch {
+      // Deleted, legacy or malformed avatar.
+    }
+    if (!storage || avatar?.kind !== 'photo' || !avatar.imageKey.startsWith(`avatars/${subject}/`)) {
+      response.status(204).end();
+      return;
+    }
+    const bytes = await normalizeAvatarImage(await storage.readPhoto(subject, avatar.imageKey));
+    response.json({ subject, clientId: response.locals.avatarClient as string, photo: bytes.toString('base64') });
+  });
+}
+
 export const createAccountRouter = (
   client: IdentityAccountClient,
   config: AppConfig,

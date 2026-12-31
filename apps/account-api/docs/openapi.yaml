@@ -19,6 +19,25 @@ servers:
 security:
   - bearerAuth: []
 paths:
+  /v1/avatar:
+    get:
+      summary: Read the signed-in user's private photo for an authorized application
+      description: Requires identity-avatar-api audience, scoretech_avatar_read, azp and sid. No account management access.
+      responses:
+        '200':
+          description: Normalized 256 by 256 WebP, no storage references
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [subject, clientId, photo]
+                properties:
+                  subject: { type: string }
+                  clientId: { type: string }
+                  photo: { type: string, format: byte }
+        '204': { description: No photo }
+        '401': { description: Invalid session or audience }
+        '403': { description: Photo sharing disabled or passkey required }
   /v1/account/identities:
     get:
       summary: List own external sign-in connections

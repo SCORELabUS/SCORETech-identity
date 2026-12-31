@@ -691,8 +691,20 @@ Selected fields reach new ID tokens (including renewals) and UserInfo with the
 access tokens and introspection. Already issued tokens retain their original
 contents until expiry. The panel lists the claim for each field, including
 `scoretech_display_name` and the individual `scoretech_social_links` entries.
-Avatar designs contain presentation metadata; uploaded photos and their storage
-references remain private. Credentials and internal attributes are outside the
+**Avatar design** (`avatar`) shares initials, colors and artwork only.
+**Uploaded avatar photo** (`avatar_photo`) is a separate opt-in for trusted
+applications. Keep existing selections, especially Email, when enabling either.
+A photo is represented only by `scoretech_avatar: {"kind":"photo"}` in the ID
+token and UserInfo. With the profile scope the access token gains the
+`identity-avatar-api` audience and `scoretech_avatar_read` permission.
+The backend can call `GET /identity/api/account/v1/avatar` with that bearer.
+The endpoint verifies the session and uses its subject only. The no-store
+response carries the subject, client ID and a normalized base64 WebP photo.
+It grants no other Account API permissions. Neither storage keys nor signed
+object URLs are shared. Changes take effect on token renewal or a fresh sign-in.
+Deploy Identity before updating consumers and verify the photo in each app.
+To revoke access deselect the photo field and renew the sessions.
+Credentials and internal attributes are outside the
 selection. An unmanaged client using the legacy `scoretech.shared-display-name`
 attribute retains its existing behavior. SPHERE's `docker/migrate-scoretech-users --profiles` command can
 backfill these groups, phone and avatar from already-linked SPHERE accounts.

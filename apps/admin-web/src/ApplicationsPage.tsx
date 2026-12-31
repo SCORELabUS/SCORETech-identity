@@ -95,8 +95,9 @@ const userFieldGroups = [
       [
         "avatar",
         "Avatar design",
-        "scoretech_avatar · uploaded photos are excluded",
+        "scoretech_avatar · initials, colors and artwork",
       ],
+      ["avatar_photo", "Uploaded avatar photo", "Private access to the signed-in user's photo"],
     ],
   },
   {
@@ -749,7 +750,8 @@ function ApplicationForm({
           <legend>User data shared with this application</legend>
           <p>
             Select the fields this application needs in its ID token and
-            UserInfo. The account identifier is always included.
+            UserInfo. The account identifier is always included. Uploaded photos
+            require a separate permission and are retrieved through the private API.
           </p>
           <div className="application-user-fields">
             {userFieldGroups.map(({ label, fields }) => (
