@@ -17,6 +17,8 @@ profile and sign-out actions; Security groups credentials by sign-in method, and
 Preferences includes light/dark previews. Account also supports a shared profile
 (display name, bio, city/country and optional date of birth), social profile links,
 and SPHERE's avatar picker with initials, artwork, colors and cropped photo uploads.
+Applications can request [private avatar access](docs/OPERATIONS.md#shared-profile-and-avatar).
+Granting design access alone leaves uploaded photos private.
 Photos persist in the private `identity-avatars` volume in both Compose deployments.
 The Danger zone offers native, freshly authenticated identity deletion with typed
 confirmation and protected administrative accounts; service data remains managed

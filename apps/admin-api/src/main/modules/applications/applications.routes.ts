@@ -30,6 +30,7 @@ const UserField = z.enum([
   'city',
   'country',
   'avatar',
+  'avatar_photo',
   'linkedin',
   'instagram',
   'facebook',

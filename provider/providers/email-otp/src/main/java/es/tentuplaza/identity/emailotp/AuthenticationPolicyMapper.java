@@ -21,6 +21,10 @@ public final class AuthenticationPolicyMapper extends AbstractOIDCProtocolMapper
   @Override public AccessToken transformAccessToken(AccessToken token, ProtocolMapperModel model, KeycloakSession session, UserSessionModel userSession, ClientSessionContext client) {
     setClaim(token, model, userSession, session, client);
     ApplicationUserClaims.apply(token, userSession.getUser(), client, false, false);
+    if (ApplicationUserClaims.permitsPhoto(userSession.getUser(), client)) {
+      token.addAudience("identity-avatar-api");
+      token.getOtherClaims().put("scoretech_avatar_read", true);
+    }
     return token;
   }
 

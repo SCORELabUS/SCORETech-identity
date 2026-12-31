@@ -25,6 +25,7 @@ interface OidcAuthenticatorOptions {
   issuer: string;
   transportUrl?: string;
   audience: string;
+  requireAvatarRead?: boolean;
   requireAdmin?: boolean;
   requireSession?: boolean;
   requiredRoles?: string[];
@@ -37,6 +38,7 @@ export const createAdminAuthenticator = ({
   issuer,
   transportUrl,
   audience,
+  requireAvatarRead = false,
   requireAdmin = true,
   requireSession = false,
   requiredRoles = [],
@@ -59,6 +61,11 @@ export const createAdminAuthenticator = ({
         requiredClaims: ['exp', 'sub', ...(requireSession ? ['sid'] : [])],
         algorithms: ['RS256'],
       });
+      if (requireAvatarRead) {
+        if (payload.scoretech_avatar_read !== true || typeof payload.azp !== 'string' || !payload.azp)
+          throw new HttpError(403, 'avatar_not_shared', 'Avatar sharing is disabled.');
+        response.locals.avatarClient = payload.azp;
+      }
       const roles = readRoles(payload.realm_access);
       if (requireAdmin && !roles.includes('administrador'))
         throw new HttpError(403, 'insufficient_role', 'Administrator role required.');

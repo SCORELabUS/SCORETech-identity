@@ -2247,10 +2247,10 @@ components:
         sharedUserFields:
           type: array
           uniqueItems: true
-          maxItems: 16
+          maxItems: 17
           items:
             type: string
-            enum: [email, preferred_username, name, given_name, family_name, display_name, phone_number, birthdate, bio, city, country, avatar, linkedin, instagram, facebook, x]
+            enum: [email, preferred_username, name, given_name, family_name, display_name, phone_number, birthdate, bio, city, country, avatar, avatar_photo, linkedin, instagram, facebook, x]
           description: >-
             User fields shared in ID tokens and UserInfo, subject to the email and profile
             scopes. An empty selection shares no optional personal data. Omitting this
